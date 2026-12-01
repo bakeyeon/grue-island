@@ -919,14 +919,11 @@ const face = new THREE.Group(); face.position.set(0, 0.24, 0.275); headG.add(fac
 const eyeGeo = new THREE.SphereGeometry(0.036, 12, 10), eyeMat = std('#1d1a1a', { roughness: 0.3 });
 const eyes = [-1, 1].map(s => { const e = R_(eyeGeo, eyeMat, s * 0.1, 0.02, -0.004, face); e.scale.z = 0.35; return e; });
 const shine = [-1, 1].map(s => R_(new THREE.SphereGeometry(0.011, 8, 6), std('#ffffff', { emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.6 }), s * 0.1 + 0.012, 0.035, 0.02, face));
-// eyelids: a skin-coloured disc that slides down over the eye from above, with a lash line on its lower edge
-const LID_R = 0.046;
-const lashMat = new THREE.MeshBasicMaterial({ color: '#1d1a1a' });
+// no eyelids: open eyes, and a closed-eye arc for blinking and sleeping
+const lashMat = new THREE.MeshBasicMaterial({ color: '#1d1a1a', side: THREE.DoubleSide });
 const lids = [-1, 1].map(s => {
-  const g = new THREE.Group(); g.position.set(s * 0.1, 0.02 + LID_R * 2, 0.016); face.add(g);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(LID_R, 28), SKIN); g.add(disc);
-  const lash = new THREE.Mesh(new THREE.RingGeometry(LID_R - 0.005, LID_R + 0.001, 28, 1, Math.PI * 1.18, Math.PI * 0.64), lashMat); lash.position.z = 0.001; g.add(lash);
-  return g;
+  const arc = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.041, 24, 1, Math.PI * 1.15, Math.PI * 0.7), lashMat);
+  arc.position.set(s * 0.1, 0.045, 0.014); arc.visible = false; face.add(arc); return arc;
 });
 const circleMat = new THREE.MeshBasicMaterial({ color: '#7d5f86', transparent: true, opacity: 0.55, depthWrite: false });
 // eye bags: half-rings under each eye; a second, lower one appears when it gets bad
@@ -1043,8 +1040,9 @@ function updateRoom(t, dt) {
   arms[0].pivot.rotation.set(aL, 0, -pose.spread); arms[1].pivot.rotation.set(aR, 0, pose.spread);
   // face: lids, dark circles, mouth
   const blink = (Math.sin(t * 1.3) > 0.985 && pose.lid < 0.9) ? 1 : pose.lid;
-  lids.forEach(l => { l.position.y = 0.02 + LID_R * 2 * (1 - Math.min(1, blink)) * 0.92; l.visible = blink > 0.05; });
-  shine.forEach(s => s.visible = blink < 0.6);
+  const shut = blink > 0.9;
+  lids.forEach(l => l.visible = shut); eyes.forEach(e => e.visible = !shut);
+  shine.forEach(s => s.visible = !shut);
   darkCircles.forEach(c => { const j = c.userData.j; c.scale.set(1 + pose.dc * 0.12 + j * 0.15, 0.8 + pose.dc * 0.35, 1); c.position.y = 0.012 - j * (0.022 + pose.dc * 0.008) - pose.dc * 0.006; });
   circleMat.opacity = Math.min(0.9, 0.35 + pose.dc * 0.3);
   circleMat2.opacity = Math.max(0, Math.min(0.6, (pose.dc - 1.1) * 0.8));
